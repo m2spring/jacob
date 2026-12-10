@@ -486,14 +486,14 @@ BEGIN (* OutR *)
 END OutR;
 
 (************************************************************************************************************************)
-(* jmp through anything other than a bare direct label -- a register, or
+(* jmp/call through anything other than a bare direct label -- a register, or
    any label/base/index addressing combination (e.g. a CASE statement's
    jump table, label(,%reg,4)) -- is a computed/indirect jump. Modern
    GNU as (unlike the one this codegen originally targeted) requires the
-   '*' that marks it as such, or it warns "indirect jmp without `*'". *)
+   '*' that marks it as such, or it warns "indirect jmp/call without `*'". *)
 PROCEDURE NeedsJmpStar(oper:ASMOP.tOper; id:tOpID):BOOLEAN;
 BEGIN (* NeedsJmpStar *)
- RETURN (oper=jmp) & (id#ID_) & (id#ID_L) & ((id=ID_R) OR ((id>=ID_oLBIf) & (id<=ID_If)));
+ RETURN ((oper=jmp) OR (oper=call)) & (id#ID_) & (id#ID_L) & ((id=ID_R) OR ((id>=ID_oLBIf) & (id<=ID_If)));
 END NeedsJmpStar;
 
 (************************************************************************************************************************)
