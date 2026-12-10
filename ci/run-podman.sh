@@ -15,6 +15,10 @@
 # Passed through to the container if set: JACOB_REF, MOCKA_REF,
 # COCKTAIL_REF, ALLOW_WARNINGS (see ci/fresh-build.sh).
 #
+# Ends with a summary table: per image the result (PASS/FAIL/ERROR), time,
+# OS, GCC version, and test results or the step that failed; also saved as
+# ci-out/summary.txt.
+#
 # Output, per image, in ci-out/<image>/: console.log plus each step's log;
 # ci-out/junit.xml (one test case per image, for a CI server). Exit status is
 # non-zero if any image failed.
@@ -64,6 +68,54 @@ done
 
 xml_escape() { sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'; }
 
+# One value from a container's summary.txt ("key<TAB>value" lines).
+summary_get() { if [ -f "$2" ]; then sed -n "s/^$1	//p" "$2" | head -1; fi; }
+
+ROWS="$OUT/summary.tsv"   # image, result, time, OS, GCC, notes
+: > "$ROWS"
+JACOB_SRC=""
+
+add_row() { # image dir seconds
+    f="$2/summary.txt"
+    result=$(summary_get result "$f"); step=$(summary_get step "$f")
+    fe=$(summary_get frontend "$f"); be=$(summary_get backend "$f")
+    if [ -z "$result" ]; then
+        result=ERROR; notes="container did not run; see console.log"
+    elif [ "$result" = PASS ]; then
+        notes="front-end $fe, back-end $be"
+    elif [ "$step" = "Jacob: ./test.sh" ]; then
+        notes="front-end $fe, back-end $be"
+    else
+        notes="failed at: $step"
+    fi
+    [ -n "$JACOB_SRC" ] || JACOB_SRC=$(summary_get jacob "$f")
+    printf '%s\t%s\t%d:%02d\t%s\t%s\t%s\n' "$1" "$result" $(($3 / 60)) $(($3 % 60)) \
+        "$(summary_get os "$f")" "$(summary_get gcc "$f")" "$notes" >> "$ROWS"
+}
+
+print_summary() { # color: 1 or 0
+    awk -F '\t' -v color="$1" '
+        BEGIN { h[1]="IMAGE"; h[2]="RESULT"; h[3]="TIME"; h[4]="OS"; h[5]="GCC"; h[6]="NOTES"
+                for (i = 1; i <= 6; i++) w[i] = length(h[i]) }
+        { n++; for (i = 1; i <= 6; i++) { c[n, i] = $i; if (length($i) > w[i]) w[i] = length($i) } }
+        function row(r, i, line, v, pad) {
+            line = ""
+            for (i = 1; i <= 6; i++) {
+                v = (r ? c[r, i] : h[i]); pad = (i < 6 ? sprintf("%-" w[i] "s", v) : v)
+                if (r && i == 2 && color)
+                    pad = (v == "PASS" ? "\033[32m" : "\033[1;31m") pad "\033[0m"
+                line = line pad (i < 6 ? "  " : "")
+            }
+            print line
+        }
+        END {
+            row(0); sep = ""
+            for (i = 1; i <= 6; i++) { s = sprintf("%" w[i] "s", ""); gsub(/ /, "-", s); sep = sep s (i < 6 ? "  " : "") }
+            print sep
+            for (r = 1; r <= n; r++) row(r)
+        }' "$ROWS"
+}
+
 CASES=""
 failures=0
 for image in "$@"; do
@@ -88,6 +140,7 @@ for image in "$@"; do
         result="<failure message=\"$msg\">$body</failure>"
     fi
     secs=$(( $(date +%s) - start ))
+    add_row "$image" "$dir" "$secs"
     CASES="$CASES<testcase classname=\"fresh-build\" name=\"$image\" time=\"$secs\">$result</testcase>
 "
 done
@@ -98,6 +151,16 @@ cat > "$OUT/junit.xml" <<EOF
 $CASES</testsuite>
 EOF
 
-echo
-echo "==> $(( $# - failures ))/$# distro(s) passed; logs in $OUT"
+summary() { # color(1|0) image...
+    echo
+    echo "==================== Summary ===================="
+    if [ -n "$JACOB_SRC" ]; then echo "Jacob source: $JACOB_SRC"; fi
+    echo
+    print_summary "$1"
+    echo
+    shift
+    echo "$(( $# - failures ))/$# distro(s) passed; logs in $OUT"
+}
+summary 0 "$@" > "$OUT/summary.txt"
+if [ -t 1 ]; then summary 1 "$@"; else cat "$OUT/summary.txt"; fi
 [ $failures -eq 0 ]

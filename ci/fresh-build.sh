@@ -34,7 +34,28 @@ mkdir -p "$WORK" "$LOGS"
 
 STEP=start
 step() { STEP=$1; echo; echo "==> [$(date +%T)] $1"; }
-trap 'rc=$?; [ $rc -ne 0 ] && echo "==> FAILED at step: $STEP (exit $rc)"; exit $rc' EXIT
+
+# Facts for run-podman.sh's summary table, written to $LOGS/summary.txt
+# (one "key<TAB>value" per line) however the run ends.
+OS="" GCC="" JACOB="" FRONTEND="" BACKEND=""
+write_summary() {
+    {
+        printf 'result\t%s\n'   "$1"
+        printf 'step\t%s\n'     "$STEP"
+        printf 'os\t%s\n'       "$OS"
+        printf 'gcc\t%s\n'      "$GCC"
+        printf 'jacob\t%s\n'    "$JACOB"
+        printf 'frontend\t%s\n' "$FRONTEND"
+        printf 'backend\t%s\n'  "$BACKEND"
+    } > "$LOGS/summary.txt"
+}
+trap 'rc=$?
+      if [ $rc -ne 0 ]; then
+          echo "==> FAILED at step: $STEP (exit $rc)"; write_summary FAIL
+      else
+          write_summary PASS
+      fi
+      exit $rc' EXIT
 
 # Run a command, keeping its full output in $LOGS/<name>.log; with VERBOSE=1
 # also show it as it runs, otherwise only its last lines if it fails.
@@ -65,6 +86,7 @@ clone() { # url dir ref
 step "Prerequisites: install packages"
 . /etc/os-release
 echo "    distro: $PRETTY_NAME"
+OS=$PRETTY_NAME
 case " $ID ${ID_LIKE:-} " in
     *" debian "*|*" ubuntu "*)
         export DEBIAN_FRONTEND=noninteractive
@@ -84,6 +106,7 @@ case " $ID ${ID_LIKE:-} " in
 esac
 
 step "Prerequisites: cc -m32 can link"
+GCC=$(cc -dumpfullversion 2>/dev/null || cc -dumpversion)
 echo 'int main(void){return 0;}' | cc -m32 -x c - -o /dev/null
 
 # ---------------------------------------------------------------------------
@@ -113,9 +136,11 @@ with tarfile.open(sys.argv[1]) as t:
         t.extraction_filter = tarfile.fully_trusted_filter
     t.extractall(sys.argv[2])
 PY
-    echo "    from local tree: $(cat jacob/.ci-source 2>/dev/null || echo "$JACOB_TAR")"
+    JACOB="local $(cat jacob/.ci-source 2>/dev/null || echo tree)"
+    echo "    from local tree: ${JACOB#local }"
 else
     clone "$JACOB_GIT" jacob "$JACOB_REF"
+    JACOB="git $(git -C jacob rev-parse --short HEAD)"
 fi
 cd jacob
 
@@ -140,7 +165,19 @@ if grep -i "warning" "$LOGS/make-clean-all.log"; then
 fi
 
 step "Jacob: ./test.sh"
-if ! logged test ./test.sh; then
+test_ok=1; logged test ./test.sh || test_ok=0
+suite_result() { # "Front-End"|"Back-End": passed / FAILED (failing tests)
+    r=$(sed -n "s/^==> $1: \([A-Za-z]*\).*/\1/p" "$LOGS/test.log" | tail -1)
+    if [ "$r" = FAILED ] && [ "$1" = Back-End ]; then
+        bad=$(grep -o "Checking [^ ]*\.ob2\.\.\. *DIFFERENT" "$LOGS/test.log" \
+              | sed 's/Checking \(.*\)\.ob2.*/\1/' | tr '\n' ' ' | sed 's/ $//; s/ /, /g')
+        [ -n "$bad" ] && r="FAILED ($bad)"
+    fi
+    echo "${r:-?}"
+}
+FRONTEND=$(suite_result Front-End)
+BACKEND=$(suite_result Back-End)
+if [ $test_ok = 0 ]; then
     # keep the suites' own diff files, which test.log only points to
     cp src/OberonTest/CTest/alldiffs "$LOGS/backend-alldiffs.txt" 2>/dev/null || true
     cp src/OberonTest/FTest/out/differences "$LOGS/frontend-differences.txt" 2>/dev/null || true
