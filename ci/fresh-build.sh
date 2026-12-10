@@ -103,7 +103,16 @@ cd ..
 # ---------------------------------------------------------------------------
 step "Jacob: get source"
 if [ -n "$JACOB_TAR" ]; then
-    mkdir jacob && tar -xf "$JACOB_TAR" -C jacob
+    # Not GNU tar: restoring the mode of the tree's symlinks makes newer
+    # tar/glibc call fchmodat2, which older podman (e.g. 3.4) blocks with
+    # EPERM. Python's tarfile doesn't touch symlink modes.
+    python3 - "$JACOB_TAR" jacob <<'PY'
+import sys, tarfile
+with tarfile.open(sys.argv[1]) as t:
+    if hasattr(tarfile, "fully_trusted_filter"):  # Python >= 3.12 (and backports)
+        t.extraction_filter = tarfile.fully_trusted_filter
+    t.extractall(sys.argv[2])
+PY
     echo "    from local tree: $(cat jacob/.ci-source 2>/dev/null || echo "$JACOB_TAR")"
 else
     clone "$JACOB_GIT" jacob "$JACOB_REF"
