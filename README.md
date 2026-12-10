@@ -90,12 +90,17 @@ repository:
   ```sh
   git clone https://github.com/cocolab8/cocktail.git
   cd cocktail
-  ./config CC="cc -m32"
-  make
+  ./config CC="cc -m32 -std=gnu89"
+  make CC="cc -m32 -std=gnu89"
   make install DIR=$(pwd)
   ./bin/puma -h   # should print usage/options text
   cd ..
   ```
+
+  `-std=gnu89` lets cocktail's 1990s C build with GCC 14 and newer, which
+  reject its old-style code otherwise. It has to be given to `make` as
+  well, because some of cocktail's sub-builds don't pick up `./config`'s
+  `CC`.
 
   The `Makefile`'s `COCKTAIL` variable (from `config.mk`) needs to point
   at this `cocktail/bin/`. All of `puma`, `rex`, `lark`, and `ast` (the

@@ -109,16 +109,14 @@ static FILE *	FileStore [NOFILES] = {
    NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL,
 };
 
-static tFile FileToInt (File)
-   FILE *	File;
+static tFile FileToInt (FILE * File)
 {
    register int	f = fileno (File);
    FileStore [f] = File;
    return f;
 }
 
-static FILE * IntToFile (File)
-   tFile	File;
+static FILE * IntToFile (tFile File)
 {
    return FileStore [File];
 }
@@ -133,15 +131,14 @@ static FILE * IntToFile (File)
 # include <sys/types.h>
 # include <sys/stat.h>
 
-bool IsCharacterSpecial (File) tFile File;
+bool IsCharacterSpecial (tFile File)
 {
    struct stat	buf;
    (void) fstat (File, & buf);
    return (0020000 & buf.st_mode) == 0020000;
 }
 
-tFile OpenInput (FileName)
-   char *	FileName;
+tFile OpenInput (char * FileName)
 {
 # ifndef UNIX
    FILE * FilePtr;
@@ -162,8 +159,7 @@ tFile OpenInput (FileName)
 # endif
 }
 
-tFile OpenOutput (FileName)
-   char *	FileName;
+tFile OpenOutput (char * FileName)
 {
 # ifndef UNIX
 # ifdef MSDOS
@@ -177,10 +173,7 @@ tFile OpenOutput (FileName)
 # endif
 }
 
-int Read (File, Buffer, Size)
-   tFile	File;
-   char *	Buffer;
-   int		Size;
+int Read (tFile File, char * Buffer, int Size)
 {
 # ifndef UNIX
    if (IsLineBuffered [File]) {
@@ -194,10 +187,7 @@ int Read (File, Buffer, Size)
 # endif
 }
 
-int Write (File, Buffer, Size)
-   tFile	File;
-   char *	Buffer;
-   int		Size;
+int Write (tFile File, char * Buffer, int Size)
 {
 # ifndef UNIX
    return fwrite (Buffer, 1, Size, IntToFile (File));
@@ -206,8 +196,7 @@ int Write (File, Buffer, Size)
 # endif
 }
 
-void Close (File)
-   tFile	File;
+void Close (tFile File)
 {
 # ifndef UNIX
    (void) fclose (IntToFile (File));
@@ -220,11 +209,11 @@ void Close (File)
 
 /* # include <malloc.h> */
 
-char * SysAlloc (ByteCount) long ByteCount; { return (char *) malloc ((unsigned) ByteCount); }
+char * SysAlloc (long ByteCount) { return (char *) malloc ((unsigned) ByteCount); }
 
 # include <sys/times.h>
 
-long Time ()
+long Time (void)
 {
 # ifdef MSDOS
    return clock () / 1000;
@@ -238,23 +227,19 @@ long Time ()
 static int	argc;
 static char * *	argv;
 
-int GetArgCount ()
+int GetArgCount (void)
 {
    return argc;
 }
 
-void GetArgument (ArgNum, Argument)
-   int		ArgNum;
-   char *	Argument;
+void GetArgument (int ArgNum, char * Argument)
 {
    register int	i = 0;
    for (;; i ++)
       if ((Argument [i] = argv [ArgNum][i]) == '\0') return;
 }
 
-void PutArgs (Argc, Argv)
-   int		Argc;
-   char * *	Argv;
+void PutArgs (int Argc, char * * Argv)
 {
    argc = Argc;
    argv = Argv;
@@ -262,12 +247,10 @@ void PutArgs (Argc, Argv)
 
 # include <errno.h>
 
-int ErrNum () { return errno; }
+int ErrNum (void) { return errno; }
 
-int System (String) char * String; { return system (String); }
+int System (char * String) { return system (String); }
 
-extern void exit ();
+void Exit (int Status) { exit (Status); }
 
-void Exit (Status) int Status; { exit (Status); }
-
-void BEGIN_System () {}
+void BEGIN_System (void) {}

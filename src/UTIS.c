@@ -67,6 +67,8 @@ void Int2Dez(int val, char *s, unsigned sLEN){
    unsigned j,i=0, isNeg=(val<0); 
    char h;
    
+   if (sLEN==0) return; 
+   sLEN--;                                  /* keep room for the terminating 0 */
    val = abs(val); 
    
    do{

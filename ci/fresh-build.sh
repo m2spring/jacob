@@ -75,7 +75,7 @@ case " $ID ${ID_LIKE:-} " in
         logged apt-install apt-get install -y build-essential gcc-multilib git python3
         ;;
     *" fedora "*|*" rhel "*)
-        logged dnf-install dnf install -y git make gcc gcc-c++ glibc-devel.i686 libgcc.i686 python3
+        logged dnf-install dnf install -y git make gcc gcc-c++ glibc-devel.i686 libgcc.i686 python3 diffutils
         ;;
     *)
         echo "    no package recipe for '$ID' -- add one to ci/fresh-build.sh"
@@ -94,8 +94,8 @@ clone "$MOCKA_GIT" Mocka_Modula-2_Compilers_and_Murus "$MOCKA_REF"
 step "cocktail: clone, ./config, make, make install"
 clone "$COCKTAIL_GIT" cocktail "$COCKTAIL_REF"
 cd cocktail
-logged cocktail-config ./config CC="cc -m32"
-logged cocktail-make make
+logged cocktail-config ./config CC="cc -m32 -std=gnu89"
+logged cocktail-make make CC="cc -m32 -std=gnu89"
 logged cocktail-install make install DIR="$(pwd)"
 ./bin/puma -h 2>&1 | grep -q "usage: puma"
 cd ..
@@ -131,7 +131,12 @@ if grep -i "warning" "$LOGS/make-clean-all.log"; then
 fi
 
 step "Jacob: ./test.sh"
-logged test ./test.sh
+if ! logged test ./test.sh; then
+    # keep the suites' own diff files, which test.log only points to
+    cp src/OberonTest/CTest/alldiffs "$LOGS/backend-alldiffs.txt" 2>/dev/null || true
+    cp src/OberonTest/FTest/out/differences "$LOGS/frontend-differences.txt" 2>/dev/null || true
+    exit 1
+fi
 grep "^==>" "$LOGS/test.log"
 if grep -i "warning" "$LOGS/test.log"; then
     [ "$ALLOW_WARNINGS" = 1 ] || { echo "==> warnings during tests"; exit 1; }
