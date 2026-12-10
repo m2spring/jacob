@@ -19,12 +19,13 @@ opening a new one.
 
 ### Prerequisites
 
-First, a C toolchain that can build **32-bit** programs: gcc/as/ld with
-32-bit multilib support, plus python3. Everything here (Mocka, cocktail,
-Jacob and the programs it compiles) is 32-bit i386 code. On Ubuntu/Debian:
+First, a C/C++ toolchain that can also build **32-bit** programs: gcc,
+g++ and make, gcc/as/ld with 32-bit multilib support, plus git and
+python3. Everything here (Mocka, cocktail, Jacob and the programs it
+compiles) is 32-bit i386 code. On Ubuntu/Debian:
 
 ```sh
-sudo apt install gcc-multilib python3   # gcc-multilib pulls in libc6-dev-i386
+sudo apt install build-essential gcc-multilib git python3   # gcc-multilib pulls in libc6-dev-i386
 ```
 
 To check: `echo 'int main(void){return 0;}' | cc -m32 -x c - -o /dev/null`

@@ -18,3 +18,4 @@ mvn.out*
 /config.mk
 /bin/mc
 lib/*.o
+/ci-out/
