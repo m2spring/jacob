@@ -5,7 +5,9 @@
 # Usage: ci/run-podman.sh [-v] [--git] [image ...]
 #
 #   image   any podman image name, e.g. ubuntu:24.04, debian:12, fedora:41.
-#           Default: $DISTROS, or ubuntu:22.04 ubuntu:24.04 ubuntu:26.04 debian:12.
+#           Short Docker Hub names are fine (archlinux, not docker.io/...).
+#           Default: $DISTROS, or ubuntu:22.04 ubuntu:24.04 ubuntu:26.04
+#           debian:12 debian:13 fedora:45 archlinux.
 #   -v      verbose: also show each step's full output (package installs,
 #           cocktail/Jacob builds, tests) as it runs; without it, only the
 #           step headings, plus the last lines of a step that fails.
@@ -42,7 +44,7 @@ while [ $# -gt 0 ]; do
 done
 if [ $# -eq 0 ]; then
     # shellcheck disable=SC2086
-    set -- ${DISTROS:-ubuntu:22.04 ubuntu:24.04 ubuntu:26.04 debian:12}
+    set -- ${DISTROS:-ubuntu:22.04 ubuntu:24.04 ubuntu:26.04 debian:12 debian:13 fedora:45 archlinux}
 fi
 
 rm -rf "$OUT"
@@ -67,6 +69,20 @@ for v in JACOB_REF MOCKA_REF COCKTAIL_REF ALLOW_WARNINGS; do
 done
 
 xml_escape() { sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'; }
+
+# Full image reference for a short Docker Hub name, which podman only
+# resolves by itself for the names in its alias list (ubuntu, fedora, ...):
+# archlinux -> docker.io/library/archlinux, user/img -> docker.io/user/img.
+qualify() {
+    case "$1" in
+        */*) first=${1%%/*}
+             case "$first" in
+                 *.*|*:*|localhost) echo "$1" ;;
+                 *) echo "docker.io/$1" ;;
+             esac ;;
+        *) echo "docker.io/library/$1" ;;
+    esac
+}
 
 # One value from a container's summary.txt ("key<TAB>value" lines).
 summary_get() { if [ -f "$2" ]; then sed -n "s/^$1	//p" "$2" | head -1; fi; }
@@ -129,7 +145,7 @@ for image in "$@"; do
         -v "$HERE/fresh-build.sh:/ci/fresh-build.sh:ro,z" \
         -v "$dir:/out:z" \
         $TAR_ARGS $ENV_ARGS \
-        "$image" sh /ci/fresh-build.sh 2>&1 | tee "$dir/console.log" || true
+        "$(qualify "$image")" sh /ci/fresh-build.sh 2>&1 | tee "$dir/console.log" || true
     if tail -1 "$dir/console.log" | grep -q "ALL STEPS PASSED"; then
         result=""
     else

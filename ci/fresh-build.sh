@@ -97,7 +97,13 @@ case " $ID ${ID_LIKE:-} " in
         logged apt-install apt-get install -y build-essential gcc-multilib git python3
         ;;
     *" fedora "*|*" rhel "*)
-        logged dnf-install dnf install -y git make gcc gcc-c++ glibc-devel.i686 libgcc.i686 python3 diffutils
+        logged dnf-install dnf install -y git make gcc gcc-c++ glibc-devel.i686 libgcc.i686 libatomic.i686 python3 diffutils
+        ;;
+    *" arch "*)
+        # 32-bit libraries live in the [multilib] repository, off by default.
+        sed -i '/^#\[multilib\]/,/^#Include/ s/^#//' /etc/pacman.conf
+        logged pacman-install pacman -Syu --noconfirm --needed \
+            git make gcc python diffutils lib32-glibc lib32-gcc-libs
         ;;
     *)
         echo "    no package recipe for '$ID' -- add one to ci/fresh-build.sh"
@@ -107,7 +113,7 @@ esac
 
 step "Prerequisites: cc -m32 can link"
 GCC=$(cc -dumpfullversion 2>/dev/null || cc -dumpversion)
-echo 'int main(void){return 0;}' | cc -m32 -x c - -o /dev/null
+logged cc-m32 sh -c "echo 'int main(void){return 0;}' | cc -m32 -x c - -o /dev/null"
 
 # ---------------------------------------------------------------------------
 step "Mocka: clone"
