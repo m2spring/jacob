@@ -164,7 +164,7 @@ LOCAL{ VAR designorOut,designation:Tree.tTree; }
         ,  mtDesignation
         ,  TRUE
         ,  mtQualident /*QualidentFromType(curModule,type)*/
-        )             :-(isWithed & ~IsArgumentor(designor));.
+        )             :-CONDITION (isWithed & ~IsArgumentor(designor));.
   
  .. => {designorOut} 
  RETURN {designation} :-{ designation:=DesignorToDesignation(entry,typeRepr,designor,designorOut); };.
@@ -174,7 +174,7 @@ LOCAL{ VAR designorOut,designation:Tree.tTree; }
 FUNCTION QualidentFromType ( ModuleEntry , TypeReprs ) Qualidents
 
  ModuleEntry(curModuleId,..) , TypeRepr(TypeEntry(_,ModuleEntry(typeModuleId,..),typeId,..),..) 
- RETURN QualifiedIdent  ({POS.NoPosition},typeModuleId,typeId,{POS.NoPosition}) :- (curModuleId#typeModuleId);.
+ RETURN QualifiedIdent  ({POS.NoPosition},typeModuleId,typeId,{POS.NoPosition}) :- CONDITION (curModuleId#typeModuleId);.
 
  _                          , TypeRepr(TypeEntry(_,_                          ,typeId,..),..) 
  RETURN UnqualifiedIdent({POS.NoPosition},             typeId                 ) :-.

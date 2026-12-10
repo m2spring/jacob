@@ -28,7 +28,7 @@ LOCAL{ VAR acode:ACode; }
 PROCEDURE CodeImplicitAssignmentGuard ( dstEntry:Entries , dstType:TypeReprs , designator:Designator => ACode )
 LOCAL{ VAR acode:ACode; dcode:DCode; idData:tImplicitDesignationData; }
 
- VarEntry(_,_,_,_,_,_,RecordTypeRepr,_,_,parMode,_,_,_,_),.. => {acode} :- (parMode=OB.REFPAR); 
+ VarEntry(_,_,_,_,_,_,RecordTypeRepr,_,_,parMode,_,_,_,_),.. => {acode} :- CONDITION (parMode=OB.REFPAR); 
  { TRACE(ImplicitAssignmentGuard.RecordVarPar); 
     CodeImplicitLDesignator(designator,idData,acode); 
 
@@ -38,7 +38,7 @@ LOCAL{ VAR acode:ACode; dcode:DCode; idData:tImplicitDesignationData; }
     Cons.PointerFrom(dcode,acode); 
  };.
  
- VarEntry(_,_,_,_,_,_,varType,..),.. => {acode} :- (T.IsPtrToRecOrArrOfPtrToRec(varType)); 
+ VarEntry(_,_,_,_,_,_,varType,..),.. => {acode} :- CONDITION (T.IsPtrToRecOrArrOfPtrToRec(varType)); 
  { TRACE(ImplicitAssignmentGuard.PointerToRecord); 
     CodeLDesignator(designator,acode); 
 

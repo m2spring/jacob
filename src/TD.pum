@@ -729,7 +729,7 @@ PROCEDURE Dump ( t:Tree )
     Dump(expr);
  };.
 /*------------------------------------------------------------------------------------------------------------------------------*/
- Exprs(_,_,value):- (V.IsValidConstValue(value));{
+ Exprs(_,_,value):- CONDITION (V.IsValidConstValue(value));{
     DumpValue(value); 
  };.
 /*------------------------------------------------------------------------------------------------------------------------------*/
@@ -1079,7 +1079,7 @@ PROCEDURE DumpExpr ( coerce:Coercion , expr:Exprs , brackets:BOOLEAN )
 /********************************************************************************************************************************/
 PROCEDURE DumpSetExpr ( val:ValueReprs , expr:SetExpr )
 
- SetValue(s),SetExpr(_,_,_,elements:Elements,_) :- (s#OT.NoSet); {
+ SetValue(s),SetExpr(_,_,_,elements:Elements,_) :- CONDITION (s#OT.NoSet); {
     ED.Text(E,'{');
     ED.SetElems(E,s); 
     DumpElements(elements,FALSE); 

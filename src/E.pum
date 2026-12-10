@@ -380,7 +380,7 @@ PREDICATE IsErrorEntry ( Entries )
 
 /*------------------------------------------------------------------------------------------------------------------------------*/
 PREDICATE IsForeignEntry ( Entries )
- DataEntry(_,ModuleEntry(_,_,isForeign),..) :- (isForeign);.
+ DataEntry(_,ModuleEntry(_,_,isForeign),..) :- CONDITION (isForeign);.
  
 /*------------------------------------------------------------------------------------------------------------------------------*/
 PREDICATE IsExportedEntry ( Entries )
@@ -1130,7 +1130,7 @@ PROCEDURE InclEnvLevel ( OB , level:tLevel )
 
  Environment
  (  _
- ,  ls ),_ :- ((0<=level) & (level<=31)); 
+ ,  ls ),_ :- CONDITION ((0<=level) & (level<=31)); 
                                   { INCL(ls,level); };.
 
 /********************************************************************************************************************************/

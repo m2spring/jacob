@@ -364,7 +364,7 @@ LOCAL{ VAR boolcode:BoolCode; trueLabel,falseLabel:tLabel; }
 PROCEDURE CodeStringCopy ( srcVal:ValueReprs , srcExpr:Exprs , dstType:TypeReprs , srcType:TypeReprs , dst:Designator )
 LOCAL{ VAR srcLen,dstLen,li:LONGINT; srcAcode,dstAcode:ACode; dcode,srcDcode,dstDcode:DCode; strcpycode:Cons.StrCopyArgs; }
 
- CharValue(v),_,ArrayTypeRepr(_,_,_,_,_,dstLen,_),.. :- (dstLen>0);{
+ CharValue(v),_,ArrayTypeRepr(_,_,_,_,_,dstLen,_),.. :- CONDITION (dstLen>0);{
     CodeLDesignator(dst,dstAcode);
     IF (v=0) OR (dstLen=1) THEN 
        Cons.CharConst(0,dcode); 
@@ -374,7 +374,7 @@ LOCAL{ VAR srcLen,dstLen,li:LONGINT; srcAcode,dstAcode:ACode; dcode,srcDcode,dst
     Cons.SimpleAssignment(dstAcode,dcode);
  };.
 
- StringValue(v),_,ArrayTypeRepr(_,_,_,_,_,dstLen,_),.. :- (dstLen>0);{
+ StringValue(v),_,ArrayTypeRepr(_,_,_,_,_,dstLen,_),.. :- CONDITION (dstLen>0);{
     CodeLDesignator(dst,dstAcode); 
     srcLen:=OT.LengthOfoSTRING(v); 
     IF (dstLen=1) OR (srcLen=0) THEN 
@@ -436,7 +436,7 @@ LOCAL{ VAR srcLen,dstLen,li:LONGINT; srcAcode,dstAcode:ACode; dcode,srcDcode,dst
 PROCEDURE CodeStringCopyVariableOperand ( type:TypeReprs , designator:Designator => DCode )
 LOCAL{ VAR acode:ACode; dcode:DCode; idData:tImplicitDesignationData; }
 
- ArrayTypeRepr(_,_,_,_,_,len,_),_ => {dcode} :- (len#OB.OPENARRAYLEN); { TRACE(CodeStringCopyVariableOperand.Fixed); 
+ ArrayTypeRepr(_,_,_,_,_,len,_),_ => {dcode} :- CONDITION (len#OB.OPENARRAYLEN); { TRACE(CodeStringCopyVariableOperand.Fixed); 
     CodeLDesignator(designator,acode); 
     Cons.ImplicifyConst(len,acode,dcode);
  };.

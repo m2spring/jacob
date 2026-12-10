@@ -5,7 +5,7 @@
 PROCEDURE CodeRExpr ( type:TypeReprs , expr:Exprs , co:Coercion => DCode )
 LOCAL{ VAR dcode,dcode1,dcode2:DCode; trueLabel,falseLabel:tLabel; boolcode:BoolCode; }
 
- _,Exprs(_,_,value),_ => {dcode} :- (V.IsValidConstValue(value));{ TRACE(CodeRExpr.UnnamedConst); 
+ _,Exprs(_,_,value),_ => {dcode} :- CONDITION (V.IsValidConstValue(value));{ TRACE(CodeRExpr.UnnamedConst); 
     CodeValue(value,type,co,dcode);
     SHOWCODE(CodeRExpr.UnnamedConst,dcode); 
  };.

@@ -100,7 +100,7 @@ LOCAL{ VAR acode:ACode; dcode:DCode; argcode:ArgCode; }
     CodeRecordVarParam(entry,srcType,d,argcodeIn,argcode);
  };.
 
- ArrayTypeRepr(_,_,_,_,_,len,_),_,_,DesignExpr(_,_,_,d:Designator,entry),_ => {argcode} :- (len=OB.OPENARRAYLEN);
+ ArrayTypeRepr(_,_,_,_,_,len,_),_,_,DesignExpr(_,_,_,d:Designator,entry),_ => {argcode} :- CONDITION (len=OB.OPENARRAYLEN);
  { TRACE(CodeVarParam1.OpenArray); 
     CodeOpenArrayParam(entry,dstType,srcType,srcVal,d,argcodeIn,argcode); 
  };.
@@ -127,7 +127,7 @@ LOCAL{ VAR acode:ACode; dcode:DCode; argcode:ArgCode; implcode:ImplCode; idData:
 ,  TypeRepr(_,size,_,_,_)
 ,  _
 ,  _
-,_ => {argcode} :- (len=OB.OPENARRAYLEN);{ TRACE(CodeOpenArrayParam.ArrayOfByte); 
+,_ => {argcode} :- CONDITION (len=OB.OPENARRAYLEN);{ TRACE(CodeOpenArrayParam.ArrayOfByte); 
     CodeOpenArrayOfByteParam(actType,T.ElemTypeOfArrayType(varType),actEntry,designator,argcodeIn,argcode); 
  };.
 
@@ -187,7 +187,7 @@ LOCAL{ VAR acode:ACode; dcode:DCode; argcode:ArgCode; implcode:ImplCode; idData:
 /********************************************************************************************************************************/
 PROCEDURE CodeImplicitConstLens ( frmType:TypeReprs , actType:TypeReprs , REF implcode:ImplCode )
 
- ArrayTypeRepr(_,_,_,_,_,frmLen,frmElem),ArrayTypeRepr(_,_,_,_,_,actLen,actElem),_ :- (frmLen=OB.OPENARRAYLEN);
+ ArrayTypeRepr(_,_,_,_,_,frmLen,frmElem),ArrayTypeRepr(_,_,_,_,_,actLen,actElem),_ :- CONDITION (frmLen=OB.OPENARRAYLEN);
  { TRACE(CodeImplicitConstLens); 
     CodeImplicitConstLens(frmElem,actElem,implcode); 
     
@@ -212,7 +212,7 @@ LOCAL{ VAR objAcode,acode:ACode; dcode,sizeDcode:DCode; argcode:ArgCode; idData:
 
  /* PROCEDURE Caller(VAR r:tRecord); BEGIN Callee(r); ... */
  RecordTypeRepr,_,VarEntry(_,_,_,_,_,_,RecordTypeRepr,_,_,parMode,_,_,_,_),..
- => {argcode} :- (parMode=OB.REFPAR); { TRACE(CodeOpenArrayOfByteParam.RecordVarPar); 
+ => {argcode} :- CONDITION (parMode=OB.REFPAR); { TRACE(CodeOpenArrayOfByteParam.RecordVarPar); 
     CodeImplicitLDesignator(designator,idData,objAcode); 
 
     Cons.Selector(idData.ofsOfObjHeader,idData.acodeToObjHeader,acode); 
@@ -237,7 +237,7 @@ LOCAL{ VAR objAcode,acode:ACode; dcode,sizeDcode:DCode; argcode:ArgCode; idData:
  /* PROCEDURE Caller( VAR a:ARRAY OF ARRAY OF T); BEGIN Callee(a [i] ); ... */
  /*                  [   ]          {        }                  {   }       */
  ArrayTypeRepr(_,_,_,_,_,len,_),_,VarEntry(_,_,_,_,_,_,varType,isParam,..),..
- => {argcode} :- (isParam & (len=OB.OPENARRAYLEN)); { TRACE(CodeOpenArrayOfByteParam.OpenArrayVarPar); 
+ => {argcode} :- CONDITION (isParam & (len=OB.OPENARRAYLEN)); { TRACE(CodeOpenArrayOfByteParam.OpenArrayVarPar); 
     CodeImplicitLDesignator(designator,idData,objAcode); 
     IF actType=varType THEN (* the complete array gets passed... *)
    
@@ -268,7 +268,7 @@ LOCAL{ VAR objAcode,acode:ACode; dcode,sizeDcode:DCode; argcode:ArgCode; idData:
  /* VAR p: ARRAY c OF POINTER TO ARRAY OF ARRAY OF T; BEGIN Callee(p [i] ^); ... */
  /*       {          }                   {        }                 {   }        */
  ArrayTypeRepr(_,_,_,_,_,len,_),PointerTypeRepr(_,_,_,_,_,TypeEntry(_,_,_,_,_,_,varType)),..
- => {argcode} :- (len=OB.OPENARRAYLEN); { TRACE(CodeOpenArrayOfByteParam.CompleteOpenArrayPointer); 
+ => {argcode} :- CONDITION (len=OB.OPENARRAYLEN); { TRACE(CodeOpenArrayOfByteParam.CompleteOpenArrayPointer); 
     CodeImplicitLDesignator(designator,idData,objAcode); 
     IF actType=varType THEN (* the complete array gets passed... *)
        Cons.AddressOf(idData.acodeToObjHeader,dcode); 
@@ -301,7 +301,7 @@ PROCEDURE CodeRecordVarParam ( Entries , srcType:TypeReprs , designator:Designat
 LOCAL{ VAR acode:ACode; dcode:DCode; argcode:ArgCode; idData:tImplicitDesignationData; implcode:ImplCode; }
 
  VarEntry(_,_,_,_,_,_,type:TypeReprs,_,_,parMode,_,_,_,_),.. => {argcode} 
- :- ((parMode=OB.REFPAR) OR T.IsPtrToRecOrArrOfPtrToRec(type)); { TRACE(CodeRecordVarParam.Ref); 
+ :- CONDITION ((parMode=OB.REFPAR) OR T.IsPtrToRecOrArrOfPtrToRec(type)); { TRACE(CodeRecordVarParam.Ref); 
     CodeImplicitLDesignator(designator,idData,acode); 
 
     Cons.ConjureRegister(dcode); 
@@ -334,11 +334,11 @@ PROCEDURE CodeRefdValParam ( dstType:TypeReprs , srcType:TypeReprs , srcVal:Valu
                            , argcodeIn:ArgCode => ArgCode )
 LOCAL{ VAR acode:ACode; dcode:DCode; argcode:ArgCode; ar:ARRAY [0..2] OF CHAR; st:Strings.tString; os:OT.oSTRING; }
 
- ArrayTypeRepr(_,_,_,_,_,len,CharTypeRepr),_,ValueRepr,.. => {argcode} :- (len=OB.OPENARRAYLEN);{ TRACE(CodeRefdValParam.String); 
+ ArrayTypeRepr(_,_,_,_,_,len,CharTypeRepr),_,ValueRepr,.. => {argcode} :- CONDITION (len=OB.OPENARRAYLEN);{ TRACE(CodeRefdValParam.String); 
     CodeOpenArrayStringParam(srcType,srcVal,argcodeIn,argcode); 
  };.
 
- ArrayTypeRepr(_,_,_,_,_,len,_),_,_,DesignExpr(_,_,_,d:Designator,entry),_ => {argcode} :- (len=OB.OPENARRAYLEN);
+ ArrayTypeRepr(_,_,_,_,_,len,_),_,_,DesignExpr(_,_,_,d:Designator,entry),_ => {argcode} :- CONDITION (len=OB.OPENARRAYLEN);
  { TRACE(CodeRefdValParam.OpenArray); 
     CodeOpenArrayParam(entry,dstType,srcType,srcVal,d,argcodeIn,argcode); 
  };.
@@ -459,7 +459,7 @@ LOCAL{ VAR acode:ACode; dcode:DCode; argcode:ArgCode; lr:OT.oLONGREAL; li,lo,hi:
     Cons.Param(argcodeIn,dcode,argcode);
  };.
  
- TypeRepr(_,size,..),_,_,DesignExpr(_,_,_,d:Designator,_),.. => {argcode} :- (size<=4);{ TRACE(CodeValParam.SmallStructuredType); 
+ TypeRepr(_,size,..),_,_,DesignExpr(_,_,_,d:Designator,_),.. => {argcode} :- CONDITION (size<=4);{ TRACE(CodeValParam.SmallStructuredType); 
     CodeLDesignator(d,acode); 
     CASE size OF
     |0:  Cons.ContentOf(b,acode,dcode); Cons.Param0(argcodeIn,dcode,argcode); 
@@ -512,16 +512,16 @@ PROCEDURE CodeForeignValParam ( dstType:TypeReprs , srcType:TypeReprs , srcVal:V
                               , argcodeIn:ArgCode => ArgCode )
 LOCAL{ VAR acode:ACode; argcode:ArgCode; }
 
- ArrayTypeRepr(_,_,_,_,_,len,_),.. => {argcode} :- (len=OB.OPENARRAYLEN);{ TRACE(CodeForeignValParam.FormalOpenArray); 
+ ArrayTypeRepr(_,_,_,_,_,len,_),.. => {argcode} :- CONDITION (len=OB.OPENARRAYLEN);{ TRACE(CodeForeignValParam.FormalOpenArray); 
     CodeGenericParam(srcType,srcVal,expr,argcodeIn,argcode); 
  };.
 
- _,ArrayTypeRepr(_,size,_,_,_,len,_),_,DesignExpr(_,_,_,d:Designator,_),.. => {argcode} :- (len#OB.OPENARRAYLEN);{ TRACE(CodeForeignValParam.ActualFixedArray); 
+ _,ArrayTypeRepr(_,size,_,_,_,len,_),_,DesignExpr(_,_,_,d:Designator,_),.. => {argcode} :- CONDITION (len#OB.OPENARRAYLEN);{ TRACE(CodeForeignValParam.ActualFixedArray); 
     CodeLDesignator(d,acode); 
     Cons.ParamStructured(size,argcodeIn,acode,argcode); 
  };.
 
- _,ArrayTypeRepr(_,_,_,_,_,len,_),.. => {argcode} :- (len=OB.OPENARRAYLEN);{ TRACE(CodeForeignValParam.ActualOpenArray); 
+ _,ArrayTypeRepr(_,_,_,_,_,len,_),.. => {argcode} :- CONDITION (len=OB.OPENARRAYLEN);{ TRACE(CodeForeignValParam.ActualOpenArray); 
     ERR.Fatal('CODE.CodeForeignValParam.ActualOpenArray: Not yet implemented');
  };.
 

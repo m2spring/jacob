@@ -126,8 +126,11 @@ UTIS-elf.s:	UTIS.c UTIS.h
    
 # Watch the leading \t in the line above :-)
 
+# -b: keep the scanner's character set to the 256 byte values Jacob
+# actually reads; without it, this rex assumes Unicode input and warns
+# that Ā-￿FFFF could reach the DEFAULT action.
 Scanner.md Scanner.mi:	oberon.rex
-	    	rex -dmi oberon.rex
+	    	rex -dmib oberon.rex
 
 oberon.aecp:	oberon.ast oberon.eva oberon.che oberon.pre
 	    	cat oberon.ast oberon.eva oberon.che oberon.pre >$@

@@ -29,7 +29,7 @@ LOCAL{ VAR acode:ACode; dcode:DCode; }
     SHOWCODE(CodeRDesignator1.Float,dcode); 
  };.         
  
- VarEntry,TypeRepr(_,size,..),.. => {dcode} :- ((size<32) & (size IN {{1,2,4}}));{ TRACE(CodeRDesignator1.StandardTypedVar); 
+ VarEntry,TypeRepr(_,size,..),.. => {dcode} :- CONDITION ((size<32) & (size IN {{1,2,4}}));{ TRACE(CodeRDesignator1.StandardTypedVar); 
     CodeLDesignator(designator,acode); 
     Cons.ContentOf(ASM.SizeTab[size],acode,dcode); 
     SHOWCODE(CodeRDesignator1.StandardTypedVar,dcode); 
@@ -218,7 +218,7 @@ LOCAL{ VAR acode:ACode; dcode:DCode; nextDesignations:Tree.tTree; argcode:ArgCod
     SHOWCODE(CodeDesignations.Selecting,acode); 
  };.
  
- Indexing(_,_,_,_,next:Designations,_,Exprs(_,_,value),_,elemType,tmpOfs),.. => {acode} :- (V.IsValidConstValue(value));
+ Indexing(_,_,_,_,next:Designations,_,Exprs(_,_,value),_,elemType,tmpOfs),.. => {acode} :- CONDITION (V.IsValidConstValue(value));
  { TRACE(CodeDesignations.ConstIndexing); 
     Cons.Selector(V.ValueOfInteger(value)*T.SizeOfType(elemType),acodeIn,acode); 
     CodeDesignations(next,idData,(*isWithed:=*)FALSE,acode,acode); 
@@ -328,7 +328,7 @@ LOCAL{ VAR acode:ACode; dcode,exprDcode,displDcode,newReg:DCode; tailDesignation
                                     
  ArrayTypeRepr(_,_,_,_,_,len,elemType)
 ,Indexing(_,_,_,_,next:Designations,_,expr:Exprs(_,exprType,value),_,_,tmpOfs),.. 
- => {acode},{tailDesignations} :- (len=OB.OPENARRAYLEN); { TRACE(CodeLocalImplicitDesignations.OpenIndex); 
+ => {acode},{tailDesignations} :- CONDITION (len=OB.OPENARRAYLEN); { TRACE(CodeLocalImplicitDesignations.OpenIndex); 
     idData.isStackObject         := TRUE; 
     Cons.Selector(-objOfs,acodeIn,idData.acodeToObjHeader);
     idData.ofsOfObjHeader        := objOfs; 
@@ -348,7 +348,7 @@ LOCAL{ VAR acode:ACode; dcode,exprDcode,displDcode,newReg:DCode; tailDesignation
  };.
 
  ArrayTypeRepr(_,_,_,_,_,len,elemType),.. 
- => {acode},designations :- (len=OB.OPENARRAYLEN);{ TRACE(CodeLocalImplicitDesignations.Open); 
+ => {acode},designations :- CONDITION (len=OB.OPENARRAYLEN);{ TRACE(CodeLocalImplicitDesignations.Open); 
     idData.isStackObject         := TRUE; 
     Cons.Selector(-objOfs,acodeIn,idData.acodeToObjHeader);
     idData.ofsOfObjHeader        := objOfs; 
@@ -407,7 +407,7 @@ LOCAL{ VAR acode:ACode; dcode,exprDcode,displDcode,newReg:DCode; tailDesignation
                                     
  ArrayTypeRepr(_,_,_,_,_,len,elemType)
 ,Indexing(_,_,_,_,next:Designations,_,expr:Exprs(_,exprType,value),_,_,tmpOfs),..
- => {acode},{tailDesignations}:- (len=OB.OPENARRAYLEN); { TRACE(CodeStackImplicitDesignations.OpenIndex); 
+ => {acode},{tailDesignations}:- CONDITION (len=OB.OPENARRAYLEN); { TRACE(CodeStackImplicitDesignations.OpenIndex); 
     idData.isStackObject         := TRUE; 
     idData.acodeToObjHeader      := acodeIn;
     idData.ofsOfObjHeader        := objOfs; 
@@ -426,7 +426,7 @@ LOCAL{ VAR acode:ACode; dcode,exprDcode,displDcode,newReg:DCode; tailDesignation
     SHOWCODE(CodeStackImplicitDesignations.OpenIndex,acode); 
  };.
 
- ArrayTypeRepr(_,_,_,_,_,len,elemType),.. => {acode},designations:- (len=OB.OPENARRAYLEN);
+ ArrayTypeRepr(_,_,_,_,_,len,elemType),.. => {acode},designations:- CONDITION (len=OB.OPENARRAYLEN);
  { TRACE(CodeStackImplicitDesignations.Open); 
     idData.isStackObject         := TRUE; 
     idData.acodeToObjHeader      := acodeIn;
@@ -488,7 +488,7 @@ LOCAL{ VAR acode:ACode; dcode,exprDcode,displDcode:DCode; tailDesignations:Tree.
                                     
  ArrayTypeRepr(_,_,_,_,_,len,elemType)
 ,Indexing(_,_,_,_,next:Designations,_,expr:Exprs(_,exprType,value),_,_,tmpOfs),.. 
- => {acode},{tailDesignations}:- (len=OB.OPENARRAYLEN);{ TRACE(CodeHeapImplicitDesignations.OpenIndex); 
+ => {acode},{tailDesignations}:- CONDITION (len=OB.OPENARRAYLEN);{ TRACE(CodeHeapImplicitDesignations.OpenIndex); 
     idData.typeOfObject          := type;
     idData.isStackObject         := FALSE; 
     idData.acodeToObjHeader      := acodeIn;
@@ -508,7 +508,7 @@ LOCAL{ VAR acode:ACode; dcode,exprDcode,displDcode:DCode; tailDesignations:Tree.
     SHOWCODE(CodeStackImplicitDesignations.OpenIndex,acode); 
  };.
 
- ArrayTypeRepr(_,_,_,_,_,len,elemType),.. => {acode},designations:- (len=OB.OPENARRAYLEN);
+ ArrayTypeRepr(_,_,_,_,_,len,elemType),.. => {acode},designations:- CONDITION (len=OB.OPENARRAYLEN);
  { TRACE(CodeHeapImplicitDesignations.Open); 
     idData.typeOfObject          := type;
     idData.isStackObject         := FALSE; 
@@ -562,7 +562,7 @@ PROCEDURE CodeOpenIndexing ( type:TypeReprs , designations:Designations , tmpOfs
 LOCAL{ VAR exprDcode,dcode:DCode; acode:ACode; oidxcode:Cons.OpenIndexedElem; tailDesignations:Tree.tTree; }
 
  ArrayTypeRepr(_,_,_,_,_,len,elemType)
-,Indexing(_,_,_,_,next:Designations,_,expr:Exprs(_,exprType,value),_,_,_),.. => {acode},{tailDesignations} :-(len=OB.OPENARRAYLEN);
+,Indexing(_,_,_,_,next:Designations,_,expr:Exprs(_,exprType,value),_,_,_),.. => {acode},{tailDesignations} :-CONDITION (len=OB.OPENARRAYLEN);
  { TRACE(CodeOpenIndexing.OpenIndex); 
     INC(idData.nofOpenIndexings);
     idData.ofsOfLastLEN:=lenOfs; 
@@ -572,7 +572,7 @@ LOCAL{ VAR exprDcode,dcode:DCode; acode:ACode; oidxcode:Cons.OpenIndexedElem; ta
     SHOWCODE(CodeOpenIndexing.OpenIndex,displDcode); 
  };.
 
- ArrayTypeRepr(_,_,_,_,_,len,elemType),.. => {acode},{tailDesignations} :- (len=OB.OPENARRAYLEN);
+ ArrayTypeRepr(_,_,_,_,_,len,elemType),.. => {acode},{tailDesignations} :- CONDITION (len=OB.OPENARRAYLEN);
  { TRACE(CodeOpenIndexing.Open);        
     idData.ofsOfLastLEN:=lenOfs; 
     INC(idData.nofUnindexedLens); 
@@ -679,7 +679,7 @@ PROCEDURE CodeTagFieldOfRecVar ( Entries , type:TypeReprs , curLevel:tLevel => D
 LOCAL{ VAR acode:ACode; dcode:DCode; }
 
  VarEntry(_,_,_,_,level,_,RecordTypeRepr,_,_,parMode,address,_,_,_),..
- => {dcode} :-(parMode=OB.REFPAR);{ TRACE(CodeTagFieldOfRecVar.VarPar); 
+ => {dcode} :-CONDITION (parMode=OB.REFPAR);{ TRACE(CodeTagFieldOfRecVar.VarPar); 
     IF level=curLevel THEN
        Cons.LocalVariable(address-4,Idents.NoIdent,acode); 
     ELSE

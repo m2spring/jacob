@@ -480,7 +480,7 @@ PROCEDURE DumpType ( o:TypeReprs , TypeIdent:tIdent )
 
 /*------------------------------------------------------------------------------------------------------------------------------*/
  TypeRepr (TypeEntry(_,ModuleEntry(mIdent,..),ident,_,level,..),size,..) , _ :-
- (level<=0) OR (ident#TypeIdent); 
+ CONDITION (level<=0) OR (ident#TypeIdent); 
  {
     IF (mIdent#ModuleIdent) & (mIdent#Idents.NoIdent) & (mIdent#PR.IdentPREDECL) THEN 
        ED.Ident(E,mIdent); ED.Text(E,'$');

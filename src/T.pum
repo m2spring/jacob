@@ -1742,7 +1742,7 @@ LOCAL{ VAR n:LONGINT; }
  ,  redefinedProc
  ,  procNum
  ,  _)  RETURN 1+CountNonOriginBoundProcs(prev) :-  
-                                      (~E.IsGenuineEmptyEntry(redefinedProc));.
+                                      CONDITION (~E.IsGenuineEmptyEntry(redefinedProc));.
  
  InheritedProcEntry
  (  prev
@@ -1954,7 +1954,7 @@ PROCEDURE DefineTypeReprLabel ( Entries , label:tLabel )
                          ,  _
                          ,  l)
  ),_                                                  
- :-  (l={LAB.MT}); {
+ :-  CONDITION (l={LAB.MT}); {
     l:=label; 
  };.
 

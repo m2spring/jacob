@@ -3,6 +3,10 @@
 
 #include <string.h>
 #include <stdarg.h>
+/* sbrk(): declared to match how this file uses it -- as an integer
+   address (int and pointer are both 32 bits on this i386-only runtime) --
+   rather than <unistd.h>'s void * prototype. */
+int sbrk(int);
 #include "Storage.h"
 #include "UTIS.h"
 
@@ -25,7 +29,8 @@ static unsigned PRE(root_ebp);
 
 void PRE(DumpStr)(char *str); 
 void PRE(DumpLn)(); 
-extern void PRE(Halt)(int); 
+extern void PRE(Halt)(int);
+int IncreaseHeap(unsigned change);
 
 /*****************************************************************************/
 static void DefaultAllocFailHandler(unsigned size, unsigned nofAttempts){
@@ -95,7 +100,7 @@ _FB$N:  .asciz	\"free\"\n\
 \n\
 	.align	2,144\n\
 _FB$S:  addl	4(%ebx),%ebx\n\
-	jmp	%esi\n\
+	jmp	*%esi\n\
 \n\
 	.align	2\n\
 	.long	_FB$N	# -12 name\n\
@@ -113,7 +118,7 @@ _B8$N:	.asciz	\"small\"\n\
 \n\
 	.align	2,144\n\
 _B8$S:  addl	$8,%ebx\n\
-	jmp	%esi\n\
+	jmp	*%esi\n\
 \n\
 	.align	2\n\
 	.long	_B8$N	# -12 name\n\
@@ -148,7 +153,7 @@ static void SystemBlockSkipperFrame(){ asm("\n\
 _SB$S:	movl	-4(%ebx),%eax\n\
 	andb	$0xFE,%al\n\
 	addl	(%eax),%ebx\n\
-        jmp	%esi\n\
+        jmp	*%esi\n\
 \n\
 "); } extern void *PRE(SB$S);
 
@@ -325,7 +330,7 @@ void AllocFail(unsigned size, unsigned nofAttempts){ asm("\n\
 	pushl	12(%ebp)\n\
 	pushl	8(%ebp)\n\
         movl	_AllocFailHandlerProc,%eax\n\
-	call	%eax\n\
+	call	*%eax\n\
 	addl	$8,%esp\n\
 \n\
 	popl	%edi\n\
@@ -507,7 +512,7 @@ void PRE($staticNEW)(/*  8(ebp) */ unsigned *var
    movl  8(%ebp),%edi # edi = var\n\
    movl  (%edi),%edi  # edi = *var\n\
 \n\
-   call  20(%ebp)     # call initAddr\n\
+   call  *20(%ebp)     # call initAddr\n\
 \n\
    popl  %edi\n\
    popl  %esi\n\
@@ -529,7 +534,7 @@ void PRE($openNEW)(/*  8(ebp) */ unsigned *var
    
    SAVE_ROOT_EBP(); 
 
-   va_start(ap,&nofLens);                                       /* calculate total nofElems */
+   va_start(ap,nofLens);                                       /* calculate total nofElems */
    for (i=0; i<nofLens; i++) nofElems *= va_arg(ap,unsigned); 
 
    blocksize = ALIGN(8,4+4*((nofLens>1)+nofLens)+nofElems*elemSize); /* alloc required bytes */
@@ -543,7 +548,7 @@ void PRE($openNEW)(/*  8(ebp) */ unsigned *var
       MEM(dst) = nofElems; dst += 4;
    } /* if */      
                     
-   va_start(ap,&nofLens);                                       /* enter the LENs */
+   va_start(ap,nofLens);                                       /* enter the LENs */
    for (i=0; i<nofLens; i++){
       MEM(dst) = va_arg(ap,unsigned); dst += 4;
    } /* for */
@@ -560,7 +565,7 @@ void PRE($openNEW)(/*  8(ebp) */ unsigned *var
       } /* for */
 
       OStr("openNEW("); 
-      va_start(ap,&nofLens); 
+      va_start(ap,nofLens); 
       for (i=0; i<nofLens; i++){
          OStr((i>0)?",":""); 
          OInt(va_arg(ap,unsigned)); 
@@ -585,7 +590,7 @@ void PRE($openNEW)(/*  8(ebp) */ unsigned *var
    movl  8(%ebp),%edi # edi = var\n\
    movl  (%edi),%edi  # edi = *var\n\
                       \n\
-   call  20(%ebp)     # call initAddr\n\
+   call  *20(%ebp)     # call initAddr\n\
 \n\
    popl  %edi\n\
    popl  %esi\n\
@@ -653,7 +658,7 @@ void PRE(MarkAll)(){ asm("\n\
 MarkAllLoop:\n\
        movl    -4(%ebx),%edi\n\
        orl     $1,-4(%ebx)\n\
-       jmp     -4(%edi)\n\
+       jmp     *-4(%edi)\n\
        \n\
 MarkAllDone:\n\
        andl    $0xFFFFFFFE,-4(%ebx) # clear sentinel's mark\n\
@@ -988,7 +993,7 @@ SweepHeadLoop:\n\
        btrl    $0,-4(%ebx)               # block marked? ...reset mark\n\
        jnc     SweepHeadFound            # block was not marked --> further unmarked blocks?\n\
        movl    -4(%ebx),%edi             # load tag\n\
-       jmp     -4(%edi)                  # call skipper\n\
+       jmp     *-4(%edi)                  # call skipper\n\
 \n\
 SweepHeadFound:\n\
        movl    %ebx,%ecx                 # remember head\n\
@@ -996,7 +1001,7 @@ SweepHeadFound:\n\
        movl    $SweepFreeLoop,%esi       # skipper alternate return address\n\
 SweepFreeNext:\n\
        movl    -4(%ebx),%edi             # load tag\n\
-       jmp     -4(%edi)                  # call skipper\n\
+       jmp     *-4(%edi)                  # call skipper\n\
 SweepFreeLoop:\n\
        btrl    $0,-4(%ebx)               # is this block also marked? ...reset mark\n\
        jnc     SweepFreeNext             # this block was not marked --> continue search\n\
@@ -1015,7 +1020,7 @@ SweepFreeLoop:\n\
        movl    $SweepDone,(%esp)         # sentinel default return target\n\
        movl    $SweepHeadLoop,%esi       # skipper default return target\n\
        movl    -4(%ebx),%edi             # load tag\n\
-       jmp     -4(%edi)                  # call skipper\n\
+       jmp     *-4(%edi)                  # call skipper\n\
 \n\
 SweepFreeLargeBlock: # we're freeing a standard block\n\
        movl    $_FB$D,-4(%ecx)           # descriptor for a standard block...\n\
@@ -1026,7 +1031,7 @@ SweepFreeLargeBlock: # we're freeing a standard block\n\
        movl    $SweepDone,(%esp)         # sentinel default return target\n\
        movl    $SweepHeadLoop,%esi       # skipper default return target\n\
        movl    -4(%ebx),%edi             # load tag\n\
-       jmp     -4(%edi)                  # call skipper\n\
+       jmp     *-4(%edi)                  # call skipper\n\
 \n\
 \n\
 SweepFreeEnd:\n\

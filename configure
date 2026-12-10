@@ -76,6 +76,21 @@ fi
 if ! grep -q 'noexecstack' "$MOCKA/sys/link"; then
     sed -i 's/\$LD -m32 -o \$program/$LD -m32 -Wl,-z,noexecstack -o $program/' "$MOCKA/sys/link"
 fi
+# M2RTS-elf.o is non-PIC code, so linking it into gcc's default PIE makes
+# ld warn ("relocation in read-only section", "creating DT_TEXTREL in a
+# PIE"). Link a plain non-PIE executable instead -- same as bin/oc.linker.
+if ! grep -q -- '-no-pie' "$MOCKA/sys/link"; then
+    sed -i 's/\$LD -m32 -Wl,-z,noexecstack/$LD -m32 -no-pie -Wl,-z,noexecstack/' "$MOCKA/sys/link"
+fi
+
+# 4. Mocka emits register-indirect calls as "call %eax"; modern GNU as
+# wants "call *%eax" and warns "indirect call without `*'" otherwise
+# (Jacob's own back end got the same fix in src/ASM.mi). Have sys/asm add
+# the '*' to any call whose target is a register or memory operand,
+# rather than a label, before assembling.
+if ! grep -q 'indirect call' "$MOCKA/sys/asm"; then
+    sed -i 's/^\$AS --32 \$OPTIONS -o \$1\.o \$1\.s$/# add the `*'"'"' modern as wants on an indirect call\nsed -i '"'"'s\/^\\([[:space:]]*call[[:space:]]\\+\\)\\([-0-9(%]\\)\/\\1*\\2\/'"'"' $1.s\n&/' "$MOCKA/sys/asm"
+fi
 
 # 3. sys/M2RTS-elf.s's builtin ErrNo() reads the `errno` symbol directly
 # as raw (non-TLS) data, which modern glibc's TLS-based errno rejects at

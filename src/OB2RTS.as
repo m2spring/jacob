@@ -89,7 +89,7 @@ _Halt:
 	movl	%eax,ExitCode
 	
 	movl	_ExitProc,%eax
-        call	%eax
+        call	*%eax
 
 	jmp	StdExit
 

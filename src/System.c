@@ -128,6 +128,8 @@ static FILE * IntToFile (File)
 /* binary IO */
 
 # include <fcntl.h>
+# include <stdlib.h>
+# include <unistd.h>
 # include <sys/types.h>
 # include <sys/stat.h>
 

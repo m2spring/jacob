@@ -384,7 +384,7 @@ LOCAL{ VAR nextLabel:tLabel; }
 PROCEDURE CodeGuard ( variable:VarEntry , testType:TypeReprs , falseLabel:tLabel , curLevel:tLevel )
 LOCAL{ VAR acode:ACode; dcode:DCode; boolcode:BoolCode; labelcode:Cons.Label; trueLabel:tLabel; ofs:LONGINT; }
 
- VarEntry(_,_,ident,_,level,_,staticType:RecordTypeRepr,_,_,parMode,address,_,isWithed,_),..:- (parMode=OB.REFPAR); 
+ VarEntry(_,_,ident,_,level,_,staticType:RecordTypeRepr,_,_,parMode,address,_,isWithed,_),..:- CONDITION (parMode=OB.REFPAR); 
  { TRACE(CodeGuard.RecordType); 
     IF (ADR.TTableElemOfsInTDesc(staticType,testType,ofs) OR isWithed) & (ofs#0) THEN 
        IF level=curLevel THEN

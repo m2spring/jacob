@@ -320,7 +320,7 @@ FUNCTION InValue ( ValueReprs , ValueReprs ) ValueReprs
  LOCAL{ VAR o:OB.tOB; vb:OT.oBOOLEAN; }
 
  mtValue          , _            RETURN {OB.cmtValue} :-.
- IntegerValue(v1) , _            RETURN {o} :- ((v1<0) OR (OT.MAXoSET<v1)); { o:=OB.cFalseValue };.
+ IntegerValue(v1) , _            RETURN {o} :- CONDITION ((v1<0) OR (OT.MAXoSET<v1)); { o:=OB.cFalseValue };.
  _                , mtValue      RETURN {OB.cmtValue} :-.
  IntegerValue(v1) , SetValue(v2) RETURN {o} :-{ OT.IntegerInSet(vb,v1,v2); o:=OB.mBooleanValue(vb); };.
  ..                              RETURN {OB.cErrorValue} :-.
@@ -334,7 +334,7 @@ FUNCTION TypeTestValue ( staticType:TypeReprs , testType:TypeReprs ) ValueReprs
 
  PointerTypeRepr(_,_,_,_,_,TypeEntry(_,_,_,_,_,_,RecordTypeRepr(_,_,_,_,_,staticLevel,..))) 
 ,PointerTypeRepr(_,_,_,_,_,TypeEntry(_,_,_,_,_,_,RecordTypeRepr(_,_,_,_,_,testLevel  ,..))) RETURN {OB.cTrueValue} 
-                                                                                            :- (staticLevel=testLevel);.
+                                                                                            :- CONDITION (staticLevel=testLevel);.
 
  ..                                                                                         RETURN {OB.cmtValue} :-.
 

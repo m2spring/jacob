@@ -1,3 +1,6 @@
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
 #include "UTIS.h"
 
 /*****************************************************************************/
@@ -97,7 +100,7 @@ void Int2Hex(unsigned val, char *s, unsigned sLEN){
 /*****************************************************************************/
 /*$1*/
 void OStr(char *s){
-   write(1,s,strlen(s)); 
+   if (write(1,s,strlen(s)) < 0) {} /* nowhere to report a failure */
 } /* OStr */
 
 /*****************************************************************************/
