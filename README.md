@@ -19,6 +19,17 @@ opening a new one.
 
 ### Prerequisites
 
+First, a C toolchain that can build **32-bit** programs: gcc/as/ld with
+32-bit multilib support, plus python3. Everything here (Mocka, cocktail,
+Jacob and the programs it compiles) is 32-bit i386 code. On Ubuntu/Debian:
+
+```sh
+sudo apt install gcc-multilib python3   # gcc-multilib pulls in libc6-dev-i386
+```
+
+To check: `echo 'int main(void){return 0;}' | cc -m32 -x c - -o /dev/null`
+must succeed.
+
 Two external toolchains are required, neither of which is part of this
 repository:
 
@@ -96,9 +107,6 @@ Beg itself is the one piece of this toolchain that genuinely did need
 emulation (a 1994 Linux/i386 `a.out` binary, run via QEMU + a Slackware
 2.0.0 image), but that was a one-time historical step to produce those
 already-committed files, not something a fresh build needs to repeat.
-
-Also needed: gcc/as/ld with 32-bit multilib support (`gcc-multilib` /
-`libc6-dev-i386` or your distro's equivalent), and python3.
 
 ### Build
 
